@@ -74,6 +74,21 @@ Games are matched by process name (the exe name without `.exe`). New games are w
 - Right-click the icon for **Pause watching**, **Stop SISR now**, and **Quit**.
 - Icon colors: gray = idle, amber = game detected, green = SISR running, red = problem.
 
+### Steam options
+
+Both are in **Settings** and are off by default, so the app behaves the same as before unless you turn them on.
+
+- **Only start SISR when the game was launched from Steam.** Steam records the game it is running, including
+  non-Steam shortcuts. With this on, a watched game started from your desktop (or anywhere else) doesn't get SISR,
+  so you won't see SISR's "not launched from Steam" warning when you don't want the Steam Controller.
+- **If Steam isn't running, start it (minimized) before SISR.** For when you always want SISR, even for games
+  launched from the desktop. The watcher starts Steam in the tray, waits for it to be ready (up to about a minute and a half),
+  then starts SISR. If Steam can't be found or doesn't come up in time, SISR starts anyway.
+  This is ignored when the option above is on, since Steam is already running then.
+
+If Steam isn't starting with Windows on its own, check that Windows hasn't disabled it: Task Manager, Startup apps,
+"Steam Client Bootstrapper" should be Enabled.
+
 ## Where settings are stored
 
 | File | Contents |
