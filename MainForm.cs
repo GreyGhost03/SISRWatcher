@@ -25,6 +25,9 @@ public sealed class MainForm : Form
     private readonly Label _sisrMsg = new();
     private readonly NumericUpDown _delay = new();
     private readonly CheckBox _startup = new();
+    private readonly CheckBox _onlyFromSteam = new();
+    private readonly CheckBox _startSteam = new();
+    private readonly ToolTip _tips = new() { AutoPopDelay = 20000 };
 
     private readonly Label _count = new();
     private readonly Button _addBtn = new() { Text = "Add game", AutoSize = true };
@@ -173,14 +176,14 @@ public sealed class MainForm : Form
         _settingsPanel.Dock = DockStyle.Fill;
         _settingsPanel.AutoSize = true;
         _settingsPanel.ColumnCount = 3;
-        _settingsPanel.RowCount = 4;
+        _settingsPanel.RowCount = 6;
         _settingsPanel.Padding = new Padding(12);
         _settingsPanel.BackColor = Color.FromArgb(245, 245, 245);
         _settingsPanel.Visible = false;
         _settingsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _settingsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _settingsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        for (int i = 0; i < 4; i++) _settingsPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 6; i++) _settingsPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         // SISR location
         _settingsPanel.Controls.Add(MakeLabel("SISR location"), 0, 0);
@@ -213,15 +216,35 @@ public sealed class MainForm : Form
         _settingsPanel.Controls.Add(_startup, 0, 2);
         _settingsPanel.SetColumnSpan(_startup, 3);
 
+        // Only start SISR for games that Steam launched
+        _onlyFromSteam.Text = "Only start SISR when the game was launched from Steam";
+        _onlyFromSteam.AutoSize = true;
+        _onlyFromSteam.Margin = new Padding(0, 6, 0, 6);
+        _settingsPanel.Controls.Add(_onlyFromSteam, 0, 3);
+        _settingsPanel.SetColumnSpan(_onlyFromSteam, 3);
+        _tips.SetToolTip(_onlyFromSteam,
+            "Games started from the desktop or anywhere else won't get SISR. " +
+            "Leave this off to start SISR for watched games no matter how they were launched.");
+
+        // Start Steam first if it isn't running
+        _startSteam.Text = "If Steam isn't running, start it (minimized) before SISR";
+        _startSteam.AutoSize = true;
+        _startSteam.Margin = new Padding(18, 0, 0, 6);
+        _settingsPanel.Controls.Add(_startSteam, 0, 4);
+        _settingsPanel.SetColumnSpan(_startSteam, 3);
+        _tips.SetToolTip(_startSteam,
+            "SISR needs Steam running. With this on, the watcher starts Steam in the tray and waits for it. " +
+            "Not used when the option above is on, because Steam is already running in that case.");
+
         // Message about where SISR was found, plus the auto-find button
         _sisrMsg.AutoSize = true;
         _sisrMsg.ForeColor = SystemColors.GrayText;
         _sisrMsg.Anchor = AnchorStyles.Left;
         _sisrMsg.MaximumSize = new Size(380, 0);
-        _settingsPanel.Controls.Add(_sisrMsg, 0, 3);
+        _settingsPanel.Controls.Add(_sisrMsg, 0, 5);
         _settingsPanel.SetColumnSpan(_sisrMsg, 2);
         _findBtn.Anchor = AnchorStyles.Right;
-        _settingsPanel.Controls.Add(_findBtn, 2, 3);
+        _settingsPanel.Controls.Add(_findBtn, 2, 5);
     }
 
     private static Label MakeLabel(string text) => new()
@@ -305,6 +328,21 @@ public sealed class MainForm : Form
             }
         };
 
+        _onlyFromSteam.CheckedChanged += (_, _) =>
+        {
+            _startSteam.Enabled = !_onlyFromSteam.Checked;
+            if (_loading) return;
+            _cfg.Local.OnlyWhenLaunchedFromSteam = _onlyFromSteam.Checked;
+            _cfg.SaveLocal();
+            _watcher.RefreshNow();
+        };
+        _startSteam.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _cfg.Local.StartSteamFirst = _startSteam.Checked;
+            _cfg.SaveLocal();
+        };
+
         _watcher.StatusChanged += ApplyStatus;
         _watcher.Logged += line =>
         {
@@ -357,6 +395,9 @@ public sealed class MainForm : Form
         {
             _delay.Value = Math.Clamp(_cfg.Shared.SisrStartDelaySeconds, 0, 600);
             try { _startup.Checked = StartupRegistration.IsEnabled(); } catch { }
+            _onlyFromSteam.Checked = _cfg.Local.OnlyWhenLaunchedFromSteam;
+            _startSteam.Checked = _cfg.Local.StartSteamFirst;
+            _startSteam.Enabled = !_onlyFromSteam.Checked;
 
             var path = _cfg.ResolveSisrPath();
             // Don't overwrite what's being typed if the settings refresh while the box has focus.

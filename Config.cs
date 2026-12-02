@@ -26,6 +26,18 @@ public sealed class LocalConfig
 {
     /// <summary>Where SISR.exe is on this PC.</summary>
     public string SisrPath { get; set; } = "";
+
+    /// <summary>
+    /// When on, SISR only starts for games that Steam itself launched (for example from Big Picture).
+    /// Games started from the desktop or elsewhere are left alone. Off keeps the original behavior.
+    /// </summary>
+    public bool OnlyWhenLaunchedFromSteam { get; set; } = false;
+
+    /// <summary>
+    /// When on, and Steam isn't running when SISR is about to start, Steam is started minimized first
+    /// and SISR waits for it. Ignored when OnlyWhenLaunchedFromSteam is on.
+    /// </summary>
+    public bool StartSteamFirst { get; set; } = false;
 }
 
 public static class AppPaths
